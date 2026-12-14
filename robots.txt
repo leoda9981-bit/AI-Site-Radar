@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://leoda9981-bit.github.io/AI-Site-Radar/sitemap.xml
