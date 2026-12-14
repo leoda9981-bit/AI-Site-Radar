@@ -47,9 +47,8 @@ def build_section(data):
             status = '在线' if station.get('online_status') else '离线'
         new_announcements = bool(checked_at and station.get('announcements_checked_at') == checked_at)
         source = '本轮接口公告' if new_announcements else '保存快照（本轮未返回结构化公告）'
-        public_api = station.get('announcements_api_url')
-        if public_api:
-            source = '公开接口' if new_announcements else '保存快照（公开接口未同步）'
+        if station.get('source_channel') == 'user-provided-announcements':
+            source = '人工录入'
         promos = station.get('live_promos') or []
         if promos:
             promo = promos[0]
@@ -57,15 +56,10 @@ def build_section(data):
             summary = promo.get('text') or station.get('activities_summary') or '暂无公告摘要'
         else:
             date = '日期未提供'
-            if public_api:
-                summary = '暂无公开公告' if new_announcements else '暂无保存的公告'
-            else:
-                summary = station.get('activities_summary') or '暂无公告摘要'
-        summary = ' '.join(summary.split()) if public_api else cell(summary)
+            summary = station.get('activities_summary') or '暂无公告摘要'
+        summary = cell(summary)
         if len(summary) > 260:
             summary = summary[:259] + '…'
-        if public_api:
-            summary = summary.translate({ord(c): f'&#{ord(c)};' for c in '&<>`*_[]!~@:\\|'})
         lines.append(f'| {rank} | {cell(station.get("name"))} | {status} | {source}；{cell(date)} | {summary} |')
     lines += ['', '公告日期和活动有效期以站点原文为准；探测成功不代表站点返回了新公告，旧快照可能过期。', '']
     return '\n'.join(lines)

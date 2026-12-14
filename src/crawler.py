@@ -19,7 +19,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from src.db import RelayDatabase, slugify, utc_now_iso, validate_url
@@ -1110,59 +1109,6 @@ class RelayCrawler:
             "discovered_urls": discovered_urls,
         }
 
-    def fetch_public_announcements(self, url: str, station_id: int) -> Optional[List[Dict[str, Any]]]:
-        """Return the current announcement snapshot, or None when the fetch fails."""
-        res = self.fetch_url_safe(url, headers={"Accept": "application/json"})
-        announcements = None
-        error = res["error"] or f"HTTP {res['status']}"
-        if res["status"] == 200:
-            try:
-                payload = json.loads(res["text"])
-                if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
-                    raise ValueError("expected an items array")
-                items = []
-                for item in payload["items"]:
-                    if not isinstance(item, dict) or type(item.get("id")) is not int:
-                        raise ValueError("invalid announcement id")
-                    title, content = item["title"], item["content"]
-                    if not isinstance(title, str) or not isinstance(content, str) or not title.strip() or not content.strip():
-                        raise ValueError("invalid announcement text")
-                    created = datetime.fromisoformat(item["created_at"].replace("Z", "+00:00"))
-                    if created.tzinfo is None:
-                        raise ValueError("missing time zone")
-                    activity = {
-                        "id": item["id"],
-                        "activity_type": "default",
-                        "title": title.strip(),
-                        "content": content.strip(),
-                        "publish_date": created.astimezone(timezone.utc).isoformat(),
-                        "extra_tag": "站内公告",
-                    }
-                    for field in ("starts_at", "ends_at", "updated_at"):
-                        if item.get(field) is not None:
-                            value = item[field]
-                            if not isinstance(value, str) or datetime.fromisoformat(value.replace("Z", "+00:00")).tzinfo is None:
-                                raise ValueError("invalid announcement timestamp")
-                            activity[field] = value
-                    items.append((created, activity))
-                items.sort(key=lambda entry: (entry[0], entry[1]["id"]), reverse=True)
-                announcements = [activity for _, activity in items]
-                error = ""
-            except (AttributeError, KeyError, OverflowError, TypeError, ValueError):
-                error = "Invalid public announcement response"
-        self.db.log_crawl(
-            station_id=station_id,
-            channel="probe_public_announcements",
-            target_url=url,
-            http_status=res["status"],
-            latency_ms=res["ms"],
-            is_success=announcements is not None,
-            error_message=error,
-        )
-        if announcements is None:
-            logger.warning("Public announcement sync failed for %s: %s", url, error)
-        return announcements
-
     def probe_station_live(self, station: Dict[str, Any]) -> Dict[str, Any]:
         """
         Actively probe a single relay station's live `/api/status`, `/api/pricing`, and `register_url`
@@ -1174,7 +1120,6 @@ class RelayCrawler:
         register_url = str(station.get("register_url") or home_url)
         status_api = str(station.get("status_api_url") or f"{home_url}/api/status")
         pricing_api = str(station.get("pricing_api_url") or "")
-        announcements_api = station.get("announcements_api_url")
 
         # 1. Probe registration URL and track final redirect URL
         reg_res = self.fetch_url_safe(register_url)
@@ -1269,7 +1214,7 @@ class RelayCrawler:
                 updated["quota_per_unit"] = parsed_status["quota_per_unit"]
             if parsed_status.get("recharge_ratio") and not updated.get("recharge_ratio"):
                 updated["recharge_ratio"] = parsed_status["recharge_ratio"]
-            if not announcements_api and parsed_status.get("announcements"):
+            if parsed_status.get("announcements") and station.get("source_channel") != "user-provided-announcements":
                 updated["announcements_checked_at"] = updated["last_checked_at"]
                 updated["activities"] = parsed_status["announcements"]
                 updated["live_promos"] = [
@@ -1283,21 +1228,10 @@ class RelayCrawler:
                         f"{base_sum} | 最新公告：{latest_text}".strip(" |")
                     )
 
-        announcements = None
-        if announcements_api:
-            announcements = self.fetch_public_announcements(announcements_api, station_id)
-            if announcements is not None:
-                updated["announcements_checked_at"] = updated["last_checked_at"]
-                updated["activities"] = announcements
-                updated["live_promos"] = [
-                    {"date": a["publish_date"], "tag": "站内公告", "text": f"{a['title']}：{a['content']}"}
-                    for a in announcements[:4]
-                ]
-
         if models:
             updated["models"] = models
 
-        self.db.upsert_station(updated, replace_activities=announcements is not None)
+        self.db.upsert_station(updated)
         return self.db.get_station(slug) or updated
 
     def probe_all_stations(self, max_workers: int = 6, online_only: bool = False) -> Dict[str, Any]:

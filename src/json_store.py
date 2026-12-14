@@ -105,14 +105,14 @@ class RelayDatabase:
     def _find(self, data, identifier):
         return next((s for s in data['stations'] if (str(s.get('id')) == str(identifier) if str(identifier).isdigit() else s['slug'] == str(identifier).strip().lower())), None)
 
-    def upsert_station(self, data, *, replace_activities=False):
+    def upsert_station(self, data):
         if not isinstance(data, dict) or not str(data.get('name') or '').strip():
             raise ValueError("Station 'name' is required")
         home = validate_url(data.get('home_url'), False)
         slug = slugify(data.get('slug') or data['name'], home)
         incoming = copy.deepcopy(data)
         incoming.update(name=str(data['name']).strip(), home_url=home, slug=slug)
-        for field in ('register_url', 'redirect_url', 'status_api_url', 'pricing_api_url', 'announcements_api_url', 'docs_url', 'my_invite_url'):
+        for field in ('register_url', 'redirect_url', 'status_api_url', 'pricing_api_url', 'docs_url', 'my_invite_url'):
             if incoming.get(field):
                 incoming[field] = validate_url(incoming[field])
         with self._lock:
@@ -146,9 +146,7 @@ class RelayDatabase:
             if s.get('my_invite_url'):
                 s['register_url'] = s['redirect_url'] = s['my_invite_url']
                 s['invite_code'] = s['my_invite_code']
-            if acts is not None and replace_activities:
-                s['activities'] = acts
-            elif acts is not None:
+            if acts is not None:
                 for act in acts:
                     a = {'content': act, 'title': act[:60]} if isinstance(act, str) else copy.deepcopy(act)
                     if a.get('content') and not any(x.get('content') == a['content'] for x in s['activities']):

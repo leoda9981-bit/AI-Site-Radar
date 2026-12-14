@@ -4665,7 +4665,6 @@
       "subtitle": "AI API 服务 · 宣传资料称提供 045gemini、055gpt 与多渠道 Claude，支持 Google / GitHub 登录",
       "panel_type": "relay",
       "home_url": "https://1916ai.com/",
-      "announcements_api_url": "https://1916ai.com/qq-reward/api/v1/announcements/public",
       "register_url": "https://1916ai.com/register?aff=AQSP3UKYG2A7",
       "redirect_url": "https://1916ai.com/register?aff=AQSP3UKYG2A7",
       "status_api_url": "",
@@ -102236,19 +102235,6 @@
       "error_message": "HTTP 404",
       "raw_excerpt": "{\"status\":\"error\",\"code\":404,\"message\":\"Application not found\",\"request_id\":\"ldZckZsvTJKYI_UyljLL4A\"}",
       "station_id": 22,
-      "checked_at": "2026-12-14T14:10:16Z"
-    },
-    {
-      "id": 7496,
-      "channel": "probe_public_announcements",
-      "target_url": "https://1916ai.com/qq-reward/api/v1/announcements/public",
-      "http_status": 404,
-      "latency_ms": 242,
-      "is_success": false,
-      "final_redirect_url": "",
-      "error_message": "HTTP 404",
-      "raw_excerpt": "",
-      "station_id": 31,
       "checked_at": "2026-12-14T14:10:16Z"
     },
     {
