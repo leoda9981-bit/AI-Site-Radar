@@ -4665,6 +4665,7 @@
       "subtitle": "AI API 服务 · 宣传资料称提供 045gemini、055gpt 与多渠道 Claude，支持 Google / GitHub 登录",
       "panel_type": "relay",
       "home_url": "https://1916ai.com/",
+      "announcements_api_url": "https://1916ai.com/qq-reward/api/v1/announcements/public",
       "register_url": "https://1916ai.com/register?aff=AQSP3UKYG2A7",
       "redirect_url": "https://1916ai.com/register?aff=AQSP3UKYG2A7",
       "status_api_url": "",
