@@ -180,3 +180,11 @@ AI API 站点导航 · 注册资料 · 模型与公告信息
 - 🔗 GitHub 同步脚本：`python github_sync_20261021.py status|sync|pull`。
 
 
+
+## 补充：硅基流动（SiliconFlow）新用户共 ¥32 代金券
+
+- **活动：**新用户注册并完成实名认证共得 ¥32 代金券，其中认证专享礼 ¥16 需在活动中心手动领取，邀请券 ¥16 自动到账。
+- **截止：**2026-12-31；到期后本条目可移除。
+- **注意：**请在 PC 端完成实名认证。
+- **注册链接（含邀请链接）：**https://cloud.siliconflow.cn/i/R9ROBqfm
+- **官方活动公告（核验来源）：**https://www.siliconflow.cn/developer-talk/od7wj9rr23p95uhihmhrombp
